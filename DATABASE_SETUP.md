@@ -1,34 +1,33 @@
-# Neon and Vercel setup
+# Prisma Postgres and Vercel setup
 
-WHENCE uses Neon Serverless PostgreSQL as its only database. Prisma Client is used only in server-side Next.js code; credentials never enter client bundles.
+WHENCE uses Prisma Postgres as its only database. Prisma Client runs only in Next.js server code, so database credentials never enter browser bundles.
 
-## Create the Neon database
+## Create and connect the database
 
-1. Create a project in [Neon](https://console.neon.tech/) and choose the production branch.
-2. Open **Connect** and copy the pooled connection string. Its host contains `-pooler`; set it as `DATABASE_URL`.
-3. Copy the direct connection string from the same dialog; set it as `DIRECT_URL`.
+1. Open the [Prisma Console](https://console.prisma.io/) and create or select the Prisma Postgres database.
+2. Select **Connect to your database**, generate a connection string, and copy both values.
+3. Set the pooled URL (`pooled.db.prisma.io`) as `DATABASE_URL` and the direct URL (`db.prisma.io`) as `DIRECT_URL`.
 4. Keep `sslmode=require` in both URLs.
 
 ## Configure local development
 
 1. Copy `.env.example` to `.env`.
-2. Set `DATABASE_URL` to the pooled URL and `DIRECT_URL` to the direct URL. `.env` is gitignored.
-3. Set a long random `CRON_SECRET`.
-4. Run `npm install`, `npm run db:generate`, and `npm run db:migrate`.
-5. Run `npm run db:seed` for optional demonstration data.
+2. Add the two Prisma Postgres URLs and a long random `CRON_SECRET`. `.env` is gitignored.
+3. Run `npm install`, `npm run db:generate`, and `npm run db:migrate`.
+4. Run `npm run db:seed` for optional demonstration data.
 
-`DATABASE_URL` handles application queries. Prisma uses `DIRECT_URL` when it applies migrations.
+Application traffic uses the pooled URL. Prisma Migrate uses `DIRECT_URL` so schema changes avoid pooler migration locks.
 
 ## Configure Vercel and deploy
 
-1. Import the repository into Vercel or run `vercel` from this directory.
-2. In **Project Settings → Environment Variables**, add `DATABASE_URL`, `DIRECT_URL`, and `CRON_SECRET` for Production, Preview, and Development as needed.
-3. Run `npx prisma migrate deploy` with the production variables before the production deployment.
-4. Deploy the application. The build runs `prisma generate` before `next build`.
-5. Open `/` on the production URL. A working dashboard with database counts confirms the server-side Neon connection.
+1. Import this repository into Vercel or run `vercel` from the project directory.
+2. In **Project Settings → Environment Variables**, set `DATABASE_URL`, `DIRECT_URL`, and `CRON_SECRET` for each required environment.
+3. Run `npx prisma migrate deploy` with the production environment variables before the first production deployment.
+4. Deploy. The production build generates Prisma Client before building Next.js.
+5. Open the production home page to confirm the dashboard can query Prisma Postgres.
 
 ## Daily notifications
 
-`vercel.json` schedules `GET /api/cron/notifications` every day at 06:00 UTC. Vercel supplies `Authorization: Bearer <CRON_SECRET>` for the production cron invocation. Set the same value in Vercel and never expose it to the browser.
+`vercel.json` calls `GET /api/cron/notifications` every day at 06:00 UTC. Vercel sends the `CRON_SECRET` bearer token for production cron requests. Keep this secret server-side.
 
-The cron route marks due notifications as sent. Connect a chosen SMS or email provider inside that server route when a delivery provider is selected.
+The route marks due notifications as sent. Add the chosen SMS or email delivery provider inside the server route when one is selected.
