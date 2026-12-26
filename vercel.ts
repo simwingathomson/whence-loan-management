@@ -1,13 +1,16 @@
 const PRODUCTION_VERCEL_PROJECT_ID = "prj_8AgsAFqhIy1Hvqj9M75kuhHBk2TI";
-const STAGING_VERCEL_PROJECT_ID = "prj_yjkCImFRjXluUWVLHTGBXOg49vho";
 
-const projectId = process.env.VERCEL_PROJECT_ID;
+const isProduction =
+  process.env.VERCEL_PROJECT_ID === PRODUCTION_VERCEL_PROJECT_ID &&
+  process.env.VERCEL_ENV === "production";
 
-const config =
-  projectId === PRODUCTION_VERCEL_PROJECT_ID
-    ? { crons: [{ path: "/api/cron/notifications", schedule: "0 6 * * *" }] }
-    : projectId === STAGING_VERCEL_PROJECT_ID
-      ? {}
-      : {};
-
-export { config };
+export const config = isProduction
+  ? {
+      crons: [
+        {
+          path: "/api/cron/notifications",
+          schedule: "0 6 * * *",
+        },
+      ],
+    }
+  : {};
