@@ -1,6 +1,6 @@
 # WHENCE Loan Management System
 
-WHENCE is a no-login loan operations dashboard for clients, loans, installment repayments, collections, notifications, and audit records.
+WHENCE is a single-owner loan operations system for clients, loans, installment repayments, collections, notifications, and audit records.
 
 ## Technology
 

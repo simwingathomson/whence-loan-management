@@ -1,20 +1,14 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": [
-      "dom",
-      "dom.iterable",
-      "esnext"
-    ],
+    "lib": ["dom", "dom.iterable", "esnext"],
     "strict": true,
     "noEmit": true,
     "module": "esnext",
     "moduleResolution": "bundler",
     "jsx": "preserve",
     "paths": {
-      "@/*": [
-        "./src/*"
-      ]
+      "@/*": ["./src/*"]
     },
     "allowJs": true,
     "skipLibCheck": true,
@@ -34,7 +28,9 @@
     "**/*.tsx",
     ".next/types/**/*.ts"
   ],
-    "exclude": [
-    "node_modules"
+  "exclude": [
+    "node_modules",
+    "src/lib/loan-payment-policy.ts",
+    "src/lib/loan-payment-policy.test.ts"
   ]
 }

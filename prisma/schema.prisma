@@ -1,13 +1,17 @@
+
+// Prisma Client generator
 generator client {
   provider = "prisma-client-js"
 }
 
+// PostgreSQL database connection
 datasource db {
   provider  = "postgresql"
   url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
 }
 
+// Available loan statuses
 enum LoanStatus {
   ACTIVE
   COMPLETED
@@ -15,6 +19,7 @@ enum LoanStatus {
   WRITTEN_OFF
 }
 
+// Available repayment installment statuses
 enum InstallmentStatus {
   PENDING
   PARTIAL
@@ -22,11 +27,38 @@ enum InstallmentStatus {
   OVERDUE
 }
 
+// Payment transaction statuses
 enum PaymentStatus {
   POSTED
   REVERSED
 }
 
+// Retained legacy role metadata; roles never authorize application access.
+enum UserRole {
+  ADMINISTRATOR
+  MANAGEMENT
+  LOAN_OFFICER
+  CASHIER
+}
+
+// Stores user accounts; only the configured owner may authenticate.
+// `role` is retained legacy metadata and has no authorization effect.
+model User {
+  id           String     @id @default(cuid())
+  name         String
+  email        String     @unique
+  passwordHash String
+  role         UserRole   @default(LOAN_OFFICER)
+  isActive     Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  // Audit records attributed to this account; financial mutations attribute
+  // them to the owner verified in the same transaction.
+  auditLogs    AuditLog[]
+}
+
+// Stores operational districts
 model District {
   id        String      @id @default(cuid())
   name      String      @unique
@@ -36,6 +68,7 @@ model District {
   updatedAt DateTime    @updatedAt
 }
 
+// Stores loan officers assigned to districts
 model LoanAgent {
   id         String   @id @default(cuid())
   code       String   @unique
@@ -51,6 +84,7 @@ model LoanAgent {
   @@index([districtId])
 }
 
+// Stores customer information
 model Client {
   id            String         @id @default(cuid())
   clientNumber  String         @unique
@@ -61,6 +95,7 @@ model Client {
   address       String?
   districtId    String
   agentId       String?
+  agentName     String?
   district      District       @relation(fields: [districtId], references: [id], onDelete: Restrict)
   agent         LoanAgent?     @relation(fields: [agentId], references: [id], onDelete: SetNull)
   loans         Loan[]
@@ -71,6 +106,7 @@ model Client {
   @@index([districtId, agentId])
 }
 
+// Stores customer loans
 model Loan {
   id                 String                 @id @default(cuid())
   loanNumber         String                 @unique
@@ -78,6 +114,7 @@ model Loan {
   agentId            String?
   principal          Decimal                @db.Decimal(14, 2)
   interestRate       Decimal                @db.Decimal(7, 4)
+  interestAmount    Decimal                @default(0) @db.Decimal(14, 2)
   totalDue           Decimal                @db.Decimal(14, 2)
   outstandingBalance Decimal                @db.Decimal(14, 2)
   issuedAt           DateTime
@@ -95,6 +132,7 @@ model Loan {
   @@index([dueAt, status])
 }
 
+// Stores scheduled loan repayment installments
 model RepaymentInstallment {
   id          String              @id @default(cuid())
   loanId      String
@@ -114,6 +152,7 @@ model RepaymentInstallment {
   @@index([dueDate, status])
 }
 
+// Stores loan repayment transactions
 model Payment {
   id             String              @id @default(cuid())
   reference      String              @unique
@@ -132,6 +171,7 @@ model Payment {
   @@index([loanId, status, paidAt])
 }
 
+// Links payments to the installments they settle
 model PaymentAllocation {
   id            String               @id @default(cuid())
   paymentId     String
@@ -145,6 +185,7 @@ model PaymentAllocation {
   @@index([installmentId])
 }
 
+// Stores customer payment reminders and notifications
 model Notification {
   id           String    @id @default(cuid())
   clientId     String?
@@ -159,6 +200,7 @@ model Notification {
   @@index([scheduledFor, sentAt])
 }
 
+// Records actions performed within the system
 model AuditLog {
   id         String   @id @default(cuid())
   entityType String
@@ -168,9 +210,14 @@ model AuditLog {
   after      Json?
   occurredAt DateTime @default(now())
 
+  // Verified owner account responsible for the action when available.
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
   @@index([entityType, entityId, occurredAt])
 }
 
+// Stores company-wide system settings
 model CompanySettings {
   id               String   @id @default("default")
   companyName      String

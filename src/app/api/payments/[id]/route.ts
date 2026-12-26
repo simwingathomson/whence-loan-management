@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { editPayment } from "@/lib/payments";
+import { requirePaymentAccess } from "@/lib/payment-access";
+import { paymentApiFailure } from "@/lib/payment-api-errors";
 
 const schema = z.object({
   reference: z.string().min(1),
@@ -13,9 +15,12 @@ const schema = z.object({
 
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const access = await requirePaymentAccess();
+    if (!access.authorized) return NextResponse.json({ error: access.message }, { status: access.status });
     const { id } = await params;
     return NextResponse.json(await editPayment(id, schema.parse(await request.json())));
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Unable to update payment" }, { status: 400 });
+    const failure = paymentApiFailure(error, "Unable to update payment.");
+    return NextResponse.json({ error: failure.message }, { status: failure.status });
   }
 }
