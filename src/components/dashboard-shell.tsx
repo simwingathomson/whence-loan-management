@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import LogoutButton from "@/app/logout-button";
 import DashboardClientTools from "./dashboard-client-tools";
+import { isStagingDeployment } from "@/lib/deployment-environment";
 
 const menu = [
   ["Overview", "/", "overview"],
@@ -60,9 +61,14 @@ export default function DashboardShell({
         </nav>
 
         <div className="sidebar-footer">
-          <span>Signed in as {ownerName}</span>
-          <LogoutButton />
-        </div>
+  {!isStagingDeployment() && (
+    <>
+      <span>Signed in as {ownerName}</span>
+      <LogoutButton />
+    </>
+  )}
+  {isStagingDeployment() && <span>Staging Environment</span>}
+</div>
       </aside>
 
       <main className="dashboard-main">

@@ -47,3 +47,42 @@ test("only production payment functions are exported and all use the private own
   assert.equal((payments.match(/userId:\s*ownerId/g) ?? []).length, 3);
   assert.match(payments, /error\.code\s*===\s*"P2034"/);
 });
+test("staging login bypass is restricted to the exact staging Preview deployment", () => {
+  const deployment = source("src/lib/deployment-environment.ts");
+  const adapter = source("src/lib/owner-authorization.ts");
+
+  // Confirm the exact staging project and Preview environment are required.
+  assert.match(
+    deployment,
+    /VERCEL_PROJECT_ID === STAGING_PROJECT_ID/
+  );
+  assert.match(
+    deployment,
+    /VERCEL_ENV === "preview"/
+  );
+  assert.match(
+    deployment,
+    /prj_yjkCImFRjXluUWVLHTGBXOg49vho/
+  );
+
+  // Confirm staging uses its configured test identity.
+  assert.match(
+    adapter,
+    /if \(isStagingDeployment\(\)\) \{\s*return getConfiguredStagingUserId\(\);/
+  );
+
+  // Confirm Production retains its configured owner identity.
+  assert.match(
+    adapter,
+    /isStagingDeployment\(\)\s*\?\s*getConfiguredStagingUserId\(\)\s*:\s*getConfiguredOwnerId\(\)/
+  );
+
+  // Confirm missing staging identity is rejected.
+  assert.match(adapter, /if \(!stagingUserId\)/);
+
+  // Confirm the shared transaction verifier still checks the database identity.
+  assert.match(
+    adapter,
+    /verifyOwnerCore\(tx,\s*sessionUserId,\s*ownerId\)/
+  );
+});
